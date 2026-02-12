@@ -1,0 +1,53 @@
+import gymnasium as gym
+import numpy as np
+import random
+import time
+
+# Create environment with render mode
+env = gym.make("Taxi-v3", render_mode="human")
+
+# Create Q-table
+q_table = np.zeros((env.observation_space.n, env.action_space.n))
+
+learning_rate = 0.1
+discount_factor = 0.6
+epsilon = 0.1
+episodes = 3000
+
+print("Training started...")
+
+# Training
+for episode in range(episodes):
+    state, _ = env.reset()
+    done = False
+
+    while not done:
+        if random.uniform(0, 1) < epsilon:
+            action = env.action_space.sample()
+        else:
+            action = np.argmax(q_table[state])
+
+        next_state, reward, terminated, truncated, _ = env.step(action)
+        done = terminated or truncated
+
+        old_value = q_table[state, action]
+        next_max = np.max(q_table[next_state])
+
+        q_table[state, action] = (1 - learning_rate) * old_value + \
+                                 learning_rate * (reward + discount_factor * next_max)
+
+        state = next_state
+
+print("Training finished!")
+
+# Testing
+state, _ = env.reset()
+done = False
+
+while not done:
+    action = np.argmax(q_table[state])
+    state, reward, terminated, truncated, _ = env.step(action)
+    done = terminated or truncated
+    time.sleep(0.3)
+
+env.close()
